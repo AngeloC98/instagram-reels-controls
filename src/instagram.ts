@@ -93,17 +93,23 @@ export function findAdjacentInstagramReel(
 export function scrollToAdjacentInstagramReel(
   video: HTMLVideoElement,
   direction: ReelNavigationDirection,
+  behavior?: ScrollBehavior,
 ): HTMLVideoElement | null {
   const targetVideo = findAdjacentInstagramReel(video, direction)
   if (!targetVideo) return null
 
-  scrollInstagramReelIntoView(targetVideo)
+  scrollInstagramReelIntoView(targetVideo, behavior)
   return targetVideo
 }
 
-export function scrollInstagramReelIntoView(video: HTMLVideoElement): void {
+// Firefox doesn't advance smooth scrolls in a background tab, so IG would never see the next reel
+// arrive and would keep the previous one as its active reel.
+export function scrollInstagramReelIntoView(
+  video: HTMLVideoElement,
+  behavior: ScrollBehavior = document.hidden ? 'instant' : 'smooth',
+): void {
   const target = resolveInstagramMount(video) ?? video
-  target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  target.scrollIntoView({ behavior, block: 'center' })
 }
 
 interface StartInstagramIntegrationOptions {

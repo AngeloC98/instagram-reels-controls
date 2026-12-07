@@ -8,6 +8,7 @@ interface AutoplayAdvanceOptions {
   canAdvance?: (targetVideo: HTMLVideoElement) => boolean
   onAdvance?: (targetVideo: HTMLVideoElement) => Promise<boolean | undefined> | boolean | undefined
   shouldHandle?: () => boolean
+  scrollBehavior?: ScrollBehavior
 }
 
 function setAutoplayButtonState(button: HTMLButtonElement, enabled: boolean): void {
@@ -83,7 +84,7 @@ async function advanceToNextReel(
     return false
   }
 
-  scrollInstagramReelIntoView(targetVideo)
+  scrollInstagramReelIntoView(targetVideo, options.scrollBehavior)
 
   try {
     await targetVideo.play()
