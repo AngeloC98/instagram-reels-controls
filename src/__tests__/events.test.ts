@@ -334,6 +334,38 @@ describe('wireEvents', () => {
     expect(els.bar.classList.contains('irc-controls-visible')).toBe(true)
   })
 
+  it('keeps clicks on the bar from following a link that wraps the reel', () => {
+    const reelLink = document.createElement('a')
+    reelLink.href = '/reels/abc/'
+    const { video } = createMockVideo()
+    const { store } = createPreferenceStore()
+    const { sync } = createSyncMock()
+    const { tickLoop } = createTickLoopMock()
+    const els = createControlsDOM()
+    const ac = new AbortController()
+    const linkClick = vi.fn()
+
+    reelLink.append(video, els.bar)
+    reelLink.addEventListener('click', linkClick)
+    document.body.appendChild(reelLink)
+    wireEvents(video, els, sync, tickLoop, store, ac.signal, { eventRoot: reelLink })
+
+    const speedOption = els.speedOptions.find((option) => option.dataset.speed === '2')
+    const targets = [els.playBtn, els.speedBtn, speedOption].filter((target) => target)
+    for (const target of targets) {
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+      target?.dispatchEvent(click)
+      expect(click.defaultPrevented).toBe(true)
+    }
+
+    const middleClick = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 })
+    els.playBtn.dispatchEvent(middleClick)
+
+    expect(middleClick.defaultPrevented).toBe(true)
+    expect(targets).toHaveLength(3)
+    expect(linkClick).not.toHaveBeenCalled()
+  })
+
   it('hides expanded controls after the pointer is idle over the video', () => {
     vi.useFakeTimers()
     const mount = document.createElement('div')
