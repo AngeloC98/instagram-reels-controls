@@ -1,6 +1,5 @@
 import type { ControlElements } from './types'
 import { ICON, setIcon } from './icons'
-import { ENABLE_DOCUMENT_PIP } from './buildFlags'
 
 const CONTROLS_CLASS = 'irc-controls'
 const SPEED_OPTIONS = ['0.25', '0.5', '0.75', '1', '1.25', '1.5', '2'] as const
@@ -36,8 +35,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 
 export function createControlsDOM(options: CreateControlsDOMOptions = {}): ControlElements {
   const ownerDocument = options.ownerDocument ?? document
-  const includePictureInPictureButton =
-    ENABLE_DOCUMENT_PIP && (options.includePictureInPictureButton ?? true)
+  const includePictureInPictureButton = options.includePictureInPictureButton ?? true
   const create = <K extends keyof HTMLElementTagNameMap>(
     tag: K,
     attrs?: ElAttrs,

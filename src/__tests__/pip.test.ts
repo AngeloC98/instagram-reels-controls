@@ -256,6 +256,23 @@ describe('bindDocumentPictureInPictureButton', () => {
     expect(button.hidden).toBe(true)
   })
 
+  it('hides the button when Document PiP exists but the video cannot be mirrored', () => {
+    const video = document.createElement('video')
+    const button = document.createElement('button')
+    const ac = new AbortController()
+
+    Object.defineProperty(window, 'documentPictureInPicture', {
+      configurable: true,
+      value: {
+        requestWindow: vi.fn(),
+      },
+    })
+
+    bindDocumentPictureInPictureButton(video, button, createPreferenceStore(), ac.signal)
+
+    expect(button.hidden).toBe(true)
+  })
+
   it('shows the button when Document PiP and stream mirroring are available', () => {
     const video = document.createElement('video')
     const button = document.createElement('button')

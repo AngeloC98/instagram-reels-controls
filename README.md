@@ -8,7 +8,7 @@ A browser extension that adds media controls to Instagram Reels and video posts.
 - Playback speed picker from 0.25x to 2x
 - Persists volume, speed, and autoplay preferences across sessions
 - Optional autoplay that advances to the next reel
-- Chrome Document Picture-in-Picture support with reel navigation
+- Document Picture-in-Picture with reel navigation (Chrome, and Firefox 151+ on desktop)
 - Scroll-aware controls that stay out of the way while browsing
 
 ## Install
@@ -62,7 +62,6 @@ Release zips are written to `dist/` and include the version from `manifests/base
 src/
   index.ts              - content-script entry point
   browser.ts            - Firefox/Chrome extension API shim
-  buildFlags.ts         - per-target feature flags
   instagram.ts          - Instagram video discovery and reel navigation
   controls.ts           - control injection and teardown orchestration
   dom.ts                - control DOM construction
@@ -75,7 +74,7 @@ src/
   pointerActivity.ts    - pointer movement tracking for visibility
   types.ts              - shared TypeScript interfaces
   icons.ts              - SVG icon loading helpers
-  pip/                  - Chrome Document Picture-in-Picture support
+  pip/                  - Document Picture-in-Picture support
 manifests/
   base.json             - shared Manifest V3 fields
   firefox.json          - Firefox-specific manifest fields

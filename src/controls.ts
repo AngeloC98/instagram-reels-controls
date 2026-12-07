@@ -7,7 +7,6 @@ import { wireEvents } from './events'
 import { preferenceStore } from './preferences'
 import { bindDocumentPictureInPictureButton, isDocumentPictureInPictureSource } from './pip'
 import { PICTURE_IN_PICTURE_ICON } from './pip/icon'
-import { ENABLE_DOCUMENT_PIP } from './buildFlags'
 import { resolveInstagramEventRoot } from './instagram'
 
 const injected = new WeakMap<HTMLVideoElement, () => void>()
@@ -24,14 +23,10 @@ export function buildControls(
   mount.classList.add('irc-mount')
 
   const ac = new AbortController()
-  const els = createControlsDOM(
-    ENABLE_DOCUMENT_PIP
-      ? {
-          includePictureInPictureButton: true,
-          pictureInPictureIcon: PICTURE_IN_PICTURE_ICON,
-        }
-      : { includePictureInPictureButton: false },
-  )
+  const els = createControlsDOM({
+    includePictureInPictureButton: true,
+    pictureInPictureIcon: PICTURE_IN_PICTURE_ICON,
+  })
   const sync = createSyncHandlers(video, els)
   const tickLoop = createTickLoop(sync.updateSeek)
 
@@ -46,7 +41,7 @@ export function buildControls(
   bindAutoplayNextReel(video, preferences, ac.signal, {
     shouldHandle: () => !isDocumentPictureInPictureSource(video),
   })
-  if (ENABLE_DOCUMENT_PIP && els.pipBtn) {
+  if (els.pipBtn) {
     bindDocumentPictureInPictureButton(video, els.pipBtn, preferences, ac.signal)
   }
   applyControlPreferences(video, els, preferences)

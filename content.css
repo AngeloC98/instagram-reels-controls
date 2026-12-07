@@ -261,7 +261,7 @@
   }
 }
 
-/* chrome-only: document-pip start */
+/* Document Picture-in-Picture window; pip/styles.ts injects this file into it */
 .irc-pip-body {
   margin: 0;
   width: 100vw;
@@ -296,7 +296,6 @@
   background: #050505;
   will-change: transform;
 }
-/* chrome-only: document-pip end */
 
 .irc-volume {
   position: relative;

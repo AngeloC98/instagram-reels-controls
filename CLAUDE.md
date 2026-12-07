@@ -45,14 +45,13 @@ Two content scripts are declared in `manifests/base.json`:
 - `autoplay.ts` — "autoplay next" toggle button (synced across all injected bars) and the `ended` handler that scrolls to and plays the next reel.
 - `controlPreferences.ts` — applies stored volume/speed to a video and its speed menu on injection.
 - `preferences.ts` — `preferenceStore`: module-level state (`muted`, `volume`, `speed`, `autoplayNext`, plus in-memory `userInteracted`) behind a getter/setter API. Loads from `ext.storage.local`; `save()` debounces writes (300ms).
-- `pip/` — **Chrome-only** Document Picture-in-Picture. `documentPip.ts` opens the PiP window, mirrors the video via `captureStream`, builds a second set of controls inside it, and handles wheel/keyboard navigation between reels. `activeReelTracker.ts` follows IG's `play` events so PiP swaps to whichever reel the user scrolls to.
-- `buildFlags.ts` — `ENABLE_DOCUMENT_PIP`, from the `__IRC_ENABLE_DOCUMENT_PIP__` Vite define (true only for the Chrome target).
+- `pip/` — Document Picture-in-Picture. The button only shows where `documentPictureInPicture` and `captureStream` exist (Chrome, desktop Firefox 151+; not Firefox for Android). `documentPip.ts` opens the PiP window, mirrors the video via `captureStream`, builds a second set of controls inside it, and handles wheel/keyboard navigation between reels. `activeReelTracker.ts` follows IG's `play` events so PiP swaps to whichever reel the user scrolls to.
 - `icons.ts` — SVGs imported as `?raw` strings, parsed once per document via a `<template>`, cached and cloned. `setIcon` swaps a button's icon.
 - `browser.ts` — one-liner shim: `browser` (Firefox) vs `chrome` (Chrome).
 
 **Build system:** Vite bundles `src/index.ts` → `dist/{target}/content.js` as IIFE. A custom Vite plugin (`extensionPlugin` in `vite.config.ts`) merges `manifests/base.json` + `manifests/{target}.json` into `manifest.json`, copies `static/mainWorld.js`, `content.css` and `icons/`. The `--target=` flag is passed after `--` in npm scripts.
 
-**Styling:** All in `content.css` (not bundled — copied by the plugin). Classes prefixed `irc-`. CSS between `/* chrome-only: document-pip start */` and `/* chrome-only: document-pip end */` is stripped from the Firefox build.
+**Styling:** All in `content.css` (not bundled — copied by the plugin). Classes prefixed `irc-`. `pip/styles.ts` also injects the whole file into the PiP window, which is what the `irc-pip-*` rules are for.
 
 ## Testing
 

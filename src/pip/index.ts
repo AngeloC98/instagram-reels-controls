@@ -38,7 +38,7 @@ export function bindDocumentPictureInPictureButton(
       event.stopPropagation()
       event.preventDefault()
       void toggleDocumentPictureInPicture(video, preferences).catch(() => {
-        // Opening can be rejected if Chrome withdraws user activation or the video becomes unavailable.
+        // Opening can be rejected if the browser withdraws user activation or the video becomes unavailable.
       })
     },
     { signal },

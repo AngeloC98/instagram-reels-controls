@@ -20,16 +20,6 @@ function readManifest(path: string): ManifestData {
   return JSON.parse(readFileSync(path, 'utf-8')) as ManifestData
 }
 
-function readContentCss(target: string): string {
-  const css = readFileSync(resolve(import.meta.dirname, 'content.css'), 'utf-8')
-  if (target === 'chrome') return css
-
-  return css.replace(
-    /\/\* chrome-only: document-pip start \*\/[\s\S]*?\/\* chrome-only: document-pip end \*\//g,
-    '',
-  )
-}
-
 function extensionPlugin(target: string) {
   return {
     name: 'extension-build',
@@ -42,7 +32,10 @@ function extensionPlugin(target: string) {
       const manifest = { ...base, ...override }
       writeFileSync(resolve(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2))
 
-      writeFileSync(resolve(outDir, 'content.css'), readContentCss(target))
+      writeFileSync(
+        resolve(outDir, 'content.css'),
+        readFileSync(resolve(import.meta.dirname, 'content.css'), 'utf-8'),
+      )
       writeFileSync(
         resolve(outDir, 'mainWorld.js'),
         readFileSync(resolve(import.meta.dirname, 'static/mainWorld.js'), 'utf-8'),
@@ -55,9 +48,6 @@ function extensionPlugin(target: string) {
 const target = getTarget()
 
 export default defineConfig({
-  define: {
-    __IRC_ENABLE_DOCUMENT_PIP__: JSON.stringify(target === 'chrome'),
-  },
   build: {
     outDir: `dist/${target}`,
     emptyOutDir: true,
