@@ -138,6 +138,14 @@ function bindBarEvents(
     setSpeedMenuOpen(speedMenu, visibility, false)
   }
 
+  // IG wraps feed reels in a link to the reel page, and the bar can end up inside it. Capture
+  // phase, because some controls stop propagation before the click bubbles to the bar.
+  const blockLinkNavigation = (e: MouseEvent): void => {
+    e.preventDefault()
+  }
+  bar.addEventListener('click', blockLinkNavigation, { capture: true, signal: sig })
+  bar.addEventListener('auxclick', blockLinkNavigation, { capture: true, signal: sig })
+
   // Stop clicks from reaching Instagram's handlers (which toggle play/mute)
   bar.addEventListener(
     'click',
