@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { bindDocumentPictureInPictureButton } from '../pip'
+import { bindDocumentPictureInPictureButton, isDocumentPictureInPictureSource } from '../pip'
 import { closeDocumentPictureInPictureForSource } from '../pip/documentPip'
 import { supportsVideoStreamMirror, captureVideoStream } from '../pip/videoSource'
 import type { PreferenceSnapshot, PreferenceStore } from '../types'
@@ -118,6 +118,7 @@ function setDocumentHidden(hidden: boolean): void {
 }
 
 function createTwoReelPipFixture(initialPrefs: Partial<PreferenceSnapshot> = {}): {
+  button: HTMLButtonElement
   firstVideo: HTMLVideoElement
   secondVideo: HTMLVideoElement
   scrollSecondIntoView: ReturnType<typeof vi.fn>
@@ -176,6 +177,7 @@ function createTwoReelPipFixture(initialPrefs: Partial<PreferenceSnapshot> = {})
   document.body.appendChild(main)
 
   return {
+    button,
     firstVideo,
     secondVideo,
     scrollSecondIntoView,
@@ -521,6 +523,70 @@ describe('bindDocumentPictureInPictureButton', () => {
 
       expect(pipWindow.document.querySelector('.irc-pip-video')).toBe(incomingMirrorVideo)
       expect(pipWindow.document.querySelectorAll('.irc-pip-video')).toHaveLength(1)
+    } finally {
+      animationMock.finishAll()
+      await flushAsyncWork()
+      cleanup()
+      animationMock.restore()
+    }
+  })
+
+  it('leaves the page reel alone and stops the old stream when PiP closes mid-swap', async () => {
+    const { firstVideo, secondVideo, open, wheelNext, cleanup } = createTwoReelPipFixture()
+    const animationMock = mockElementAnimate({ defer: true })
+    const stopFirstTrack = vi.fn()
+    Object.defineProperty(firstVideo, 'captureStream', {
+      configurable: true,
+      value: () =>
+        ({
+          getTracks: () => [{ stop: stopFirstTrack, addEventListener: vi.fn() }],
+        }) as unknown as MediaStream,
+    })
+
+    try {
+      await open()
+      await wheelNext()
+      expect(animationMock.calls).toHaveLength(2)
+
+      closeDocumentPictureInPictureForSource(secondVideo)
+      const addListener = vi.spyOn(secondVideo, 'addEventListener')
+      animationMock.finishAll()
+      await flushAsyncWork()
+
+      expect(addListener).not.toHaveBeenCalled()
+      expect(stopFirstTrack).toHaveBeenCalled()
+    } finally {
+      animationMock.finishAll()
+      await flushAsyncWork()
+      cleanup()
+      animationMock.restore()
+    }
+  })
+
+  it('keeps the controls on the newest source when a swap overtakes a running slide', async () => {
+    const { button, firstVideo, secondVideo, pipWindow, open, wheelNext, cleanup } =
+      createTwoReelPipFixture()
+    const animationMock = mockElementAnimate({ defer: true })
+
+    try {
+      await open()
+      await wheelNext()
+      expect(animationMock.calls).toHaveLength(2)
+
+      // Switching PiP back to the first reel from its own button finishes before the slide does.
+      button.click()
+      await flushAsyncWork()
+      expect(isDocumentPictureInPictureSource(firstVideo)).toBe(true)
+
+      const addListener = vi.spyOn(secondVideo, 'addEventListener')
+      animationMock.finishAll()
+      await flushAsyncWork()
+
+      expect(addListener).not.toHaveBeenCalled()
+      expect(isDocumentPictureInPictureSource(firstVideo)).toBe(true)
+      const mirrors = pipWindow.document.querySelectorAll<HTMLVideoElement>('.irc-pip-video')
+      expect(mirrors).toHaveLength(1)
+      expect(mirrors[0]?.style.transform).toBe('')
     } finally {
       animationMock.finishAll()
       await flushAsyncWork()

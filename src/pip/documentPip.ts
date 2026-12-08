@@ -143,6 +143,7 @@ class DocumentPictureInPictureSession {
   private lastWheelNavigationAt = 0
   private navigating = false
   private refreshingMirror = false
+  private swapCount = 0
 
   constructor(pipWindow: Window, preferences: PreferenceStore) {
     this.pipWindow = pipWindow
@@ -203,6 +204,11 @@ class DocumentPictureInPictureSession {
     const nextStream = captureVideoStream(video)
     if (!nextStream) return false
 
+    // The window can close, or another swap can start, while this one awaits the mirror and the
+    // slide. Whichever runs last owns the controls; a stale swap only cleans up after itself.
+    const swap = ++this.swapCount
+    const isCurrentSwap = (): boolean => !this.destroyed && this.swapCount === swap
+
     const controlsWereVisible =
       this.stage.querySelector('.irc-controls')?.classList.contains('irc-controls-visible') ?? false
     const previousMirrorVideo = this.mirrorVideo
@@ -227,12 +233,16 @@ class DocumentPictureInPictureSession {
     if (options.transitionDirection && previousStream && nextMirrorVideo !== previousMirrorVideo) {
       this.bindMirrorStream(nextMirrorVideo, nextStream, video)
       await this.playMirror(nextMirrorVideo)
-      await this.waitForMirrorFrame(nextMirrorVideo)
-      await this.animateMirrorSwap(
-        previousMirrorVideo,
-        nextMirrorVideo,
-        options.transitionDirection,
-      )
+      if (isCurrentSwap()) await this.waitForMirrorFrame(nextMirrorVideo)
+      if (isCurrentSwap()) {
+        await this.animateMirrorSwap(
+          previousMirrorVideo,
+          nextMirrorVideo,
+          options.transitionDirection,
+        )
+      } else {
+        nextMirrorVideo.style.transform = ''
+      }
       previousMirrorVideo.remove()
       stopStream(previousStream)
     } else {
@@ -240,6 +250,9 @@ class DocumentPictureInPictureSession {
       await this.playMirror(previousMirrorVideo)
       stopStream(previousStream)
     }
+
+    // A newer swap has already replaced this source, so there is nothing for callers to roll back.
+    if (!isCurrentSwap()) return !this.destroyed
 
     this.bindControls(video, { initiallyVisible: controlsWereVisible })
     notifyDocumentPictureInPictureStateChange()
@@ -268,8 +281,10 @@ class DocumentPictureInPictureSession {
     this.sync = null
     this.controlElements = null
     this.videoLayer = null
+    this.stage = null
 
     if (this.mirrorVideo) this.mirrorVideo.srcObject = null
+    this.mirrorVideo = null
 
     try {
       this.pipWindow.document.body.replaceChildren()

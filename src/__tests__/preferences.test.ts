@@ -47,6 +47,18 @@ describe('preferences', () => {
     })
   })
 
+  it('falls back to defaults when reading storage fails', async () => {
+    mockStorage.get.mockRejectedValue(new Error('storage unavailable'))
+    const prefs = await import('../preferences')
+    await expect(prefs.preferenceStore.ready).resolves.toBeUndefined()
+    expect(prefs.preferenceStore.getSnapshot()).toMatchObject({
+      muted: true,
+      volume: 1,
+      speed: 1,
+      autoplayNext: false,
+    })
+  })
+
   it('debounces saves', async () => {
     vi.useFakeTimers()
     const prefs = await import('../preferences')
