@@ -19,6 +19,8 @@ const ready: Promise<void> = storage
     if (prefs.speed !== undefined) state.speed = prefs.speed
     if (prefs.autoplayNext !== undefined) state.autoplayNext = prefs.autoplayNext
   })
+  // The controls still work on defaults; without this, index.ts would never start the integration.
+  .catch(() => undefined)
 
 let saveTimeout: ReturnType<typeof setTimeout> | null = null
 
