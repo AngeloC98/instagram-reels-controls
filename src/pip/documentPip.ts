@@ -16,6 +16,9 @@ const PIP_FIRST_FRAME_TIMEOUT_MS = 160
 const PIP_SLIDE_DURATION_MS = 420
 const WHEEL_NAVIGATION_COOLDOWN_MS = 450
 const WHEEL_NAVIGATION_THRESHOLD = 20
+// The page is usually out of sight while PiP is open, often in a background tab where a smooth
+// scroll never runs in Firefox. Jump instead, so IG's active reel matches the PiP source.
+const PAGE_SCROLL_BEHAVIOR: ScrollBehavior = 'instant'
 
 let activeSession: DocumentPictureInPictureSession | null = null
 const activeSourceListeners = new Set<(sourceVideo: HTMLVideoElement | null) => void>()
@@ -313,6 +316,7 @@ class DocumentPictureInPictureSession {
     bindAutoplayNextReel(video, this.preferences, ac.signal, {
       canAdvance: supportsDocumentPictureInPicture,
       onAdvance: (targetVideo) => this.followAutoplayToNextSource(video, targetVideo),
+      scrollBehavior: PAGE_SCROLL_BEHAVIOR,
     })
     applyControlPreferences(video, els, this.preferences)
     sync.updatePlayButton()
@@ -598,10 +602,14 @@ class DocumentPictureInPictureSession {
     const sourceVideo = this.sourceVideo
     if (!sourceVideo) return
 
-    const targetVideo = scrollToAdjacentInstagramReel(sourceVideo, direction)
+    const targetVideo = scrollToAdjacentInstagramReel(sourceVideo, direction, PAGE_SCROLL_BEHAVIOR)
     if (!targetVideo || !supportsDocumentPictureInPicture(targetVideo)) return
 
     this.navigating = true
+    // IG only pauses the old reel once it notices the scroll, which can take a while (or never
+    // happen) in a background tab, so hand playback over here.
+    const sourceWasPlaying = !sourceVideo.paused
+    sourceVideo.pause()
     try {
       try {
         await targetVideo.play()
@@ -609,7 +617,13 @@ class DocumentPictureInPictureSession {
         // The user can still press play in the PiP controls if Instagram blocks playback.
       }
 
-      if (!(await this.setSource(targetVideo, { transitionDirection: direction }))) return
+      if (!(await this.setSource(targetVideo, { transitionDirection: direction }))) {
+        if (this.sourceVideo === sourceVideo) {
+          targetVideo.pause()
+          if (sourceWasPlaying) void sourceVideo.play().catch(() => undefined)
+        }
+        return
+      }
 
       this.sync?.updatePlayButton()
     } finally {

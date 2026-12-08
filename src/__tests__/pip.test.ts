@@ -256,6 +256,23 @@ describe('bindDocumentPictureInPictureButton', () => {
     expect(button.hidden).toBe(true)
   })
 
+  it('hides the button when Document PiP exists but the video cannot be mirrored', () => {
+    const video = document.createElement('video')
+    const button = document.createElement('button')
+    const ac = new AbortController()
+
+    Object.defineProperty(window, 'documentPictureInPicture', {
+      configurable: true,
+      value: {
+        requestWindow: vi.fn(),
+      },
+    })
+
+    bindDocumentPictureInPictureButton(video, button, createPreferenceStore(), ac.signal)
+
+    expect(button.hidden).toBe(true)
+  })
+
   it('shows the button when Document PiP and stream mirroring are available', () => {
     const video = document.createElement('video')
     const button = document.createElement('button')
@@ -368,6 +385,59 @@ describe('bindDocumentPictureInPictureButton', () => {
     }
   })
 
+  it('hands playback to the next reel and jumps the page there on wheel navigation', async () => {
+    const { firstVideo, secondVideo, scrollSecondIntoView, open, wheelNext, cleanup } =
+      createTwoReelPipFixture()
+    const animationMock = mockElementAnimate()
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (
+      this: HTMLMediaElement,
+    ) {
+      Object.defineProperty(this, 'paused', { configurable: true, value: true })
+    })
+
+    try {
+      await open()
+      Object.defineProperty(firstVideo, 'paused', { configurable: true, value: false })
+
+      await wheelNext()
+
+      expect(scrollSecondIntoView).toHaveBeenCalledWith({ behavior: 'instant', block: 'center' })
+      expect(pause.mock.contexts).toContain(firstVideo)
+      expect(pause.mock.contexts).not.toContain(secondVideo)
+      expect(vi.spyOn(HTMLMediaElement.prototype, 'play').mock.contexts).toContain(secondVideo)
+    } finally {
+      cleanup()
+      animationMock.restore()
+    }
+  })
+
+  it('gives playback back to the current reel when the next one cannot be mirrored', async () => {
+    const { firstVideo, secondVideo, secondCaptureStream, open, wheelNext, cleanup } =
+      createTwoReelPipFixture()
+    const animationMock = mockElementAnimate()
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (
+      this: HTMLMediaElement,
+    ) {
+      Object.defineProperty(this, 'paused', { configurable: true, value: true })
+    })
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play')
+
+    try {
+      await open()
+      Object.defineProperty(firstVideo, 'paused', { configurable: true, value: false })
+      secondCaptureStream.mockReturnValue(null as unknown as MediaStream)
+      play.mockClear()
+
+      await wheelNext()
+
+      expect(pause.mock.contexts).toContain(secondVideo)
+      expect(play.mock.contexts.at(-1)).toBe(firstVideo)
+    } finally {
+      cleanup()
+      animationMock.restore()
+    }
+  })
+
   it('keeps PiP following autoplay to the next reel', async () => {
     const { firstVideo, scrollSecondIntoView, secondCaptureStream, pipWindow, open, cleanup } =
       createTwoReelPipFixture({ autoplayNext: true })
@@ -383,7 +453,7 @@ describe('bindDocumentPictureInPictureButton', () => {
       await flushAsyncWork()
 
       expect(scrollSecondIntoView).toHaveBeenCalledWith({
-        behavior: 'smooth',
+        behavior: 'instant',
         block: 'center',
       })
       expect(secondCaptureStream).toHaveBeenCalled()

@@ -5,6 +5,7 @@ import {
   isInstagramVideoCandidate,
   resolveInstagramEventRoot,
   resolveInstagramMount,
+  scrollInstagramReelIntoView,
   scrollToAdjacentInstagramReel,
   startInstagramIntegration,
 } from '../instagram'
@@ -221,6 +222,23 @@ describe('instagram adapter', () => {
 
     expect(scrollToAdjacentInstagramReel(firstVideo, 'next')).toBe(secondVideo)
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' })
+  })
+
+  it('jumps to the reel instead of smooth scrolling while the page is hidden', () => {
+    const mount = document.createElement('div')
+    const video = document.createElement('video')
+    const scrollIntoView = vi.fn()
+    mount.appendChild(video)
+    Object.defineProperty(mount, 'scrollIntoView', { configurable: true, value: scrollIntoView })
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+
+    try {
+      scrollInstagramReelIntoView(video)
+    } finally {
+      Reflect.deleteProperty(document, 'hidden')
+    }
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant', block: 'center' })
   })
 
   it('scans added subtrees instead of the whole document after startup', async () => {
